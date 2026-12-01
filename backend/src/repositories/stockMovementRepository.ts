@@ -1,7 +1,6 @@
 
 import type {
   PoolConnection,
-  ResultSetHeader,
   RowDataPacket,
 } from "mysql2/promise";
 
@@ -194,9 +193,30 @@ export async function insertStockMovement(
   connection: PoolConnection,
   data: StockMovementInsertDto
 ): Promise<number> {
-  const [result] = await connection.execute<ResultSetHeader>(
+  const [sequenceRows] = await connection.execute<RowDataPacket[]>(
+    `
+      SELECT next_id
+      FROM stock_movement_id_sequence
+      WHERE sequence_name = ?
+      FOR UPDATE
+    `,
+    ["stock_movements"]
+  );
+
+  if (sequenceRows.length === 0) {
+    throw new Error("Nomor ID stock movement tidak ditemukan.");
+  }
+
+  const movementId = Number(sequenceRows[0].next_id);
+
+  if (!Number.isSafeInteger(movementId) || movementId <= 0) {
+    throw new Error("Nomor ID stock movement tidak valid.");
+  }
+
+  await connection.execute(
     `
       INSERT INTO stock_movements (
+        id,
         product_id,
         supplier_id,
         customer_name,
@@ -206,9 +226,10 @@ export async function insertStockMovement(
         transaction_date,
         note
       )
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
     `,
     [
+      movementId,
       data.product_id,
       data.supplier_id,
       data.customer_name,
@@ -220,5 +241,14 @@ export async function insertStockMovement(
     ]
   );
 
-  return result.insertId;
+  await connection.execute(
+    `
+      UPDATE stock_movement_id_sequence
+      SET next_id = ?
+      WHERE sequence_name = ?
+    `,
+    [movementId + 1, "stock_movements"]
+  );
+
+  return movementId;
 }
