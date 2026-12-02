@@ -2,14 +2,15 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import type { FormEvent } from "react";
 import Link from "next/link";
 import {
   Laptop,
   Package,
-  Armchair,
-  Warehouse,
   Boxes,
   CheckCircle2,
+  Zap,
+  Network,
 } from "lucide-react";
 
 import type { LucideIcon } from "lucide-react";
@@ -62,6 +63,8 @@ type SKUPreview = {
 
 // ==========================================
 // CATEGORY ICON
+// Tidak ada daftar kategori dummy.
+// Ikon hanya menyesuaikan nama dari database.
 // ==========================================
 
 function getCategoryIcon(name: string): LucideIcon {
@@ -71,23 +74,16 @@ function getCategoryIcon(name: string): LucideIcon {
     return Laptop;
   }
 
-  if (normalized.includes("furniture")) {
-    return Armchair;
+  if (normalized.includes("jaringan")) {
+    return Network;
   }
 
-  if (
-    normalized.includes("gudang") ||
-    normalized.includes("peralatan")
-  ) {
-    return Warehouse;
-  }
-
-  if (
-    normalized.includes("jaringan") ||
-    normalized.includes("aksesori") ||
-    normalized.includes("aksesoris")
-  ) {
+  if (normalized.includes("aksesori")) {
     return Package;
+  }
+
+  if (normalized.includes("listrik")) {
+    return Zap;
   }
 
   return Boxes;
@@ -145,6 +141,8 @@ export default function TambahSKUPage() {
         }
 
         if (isMounted) {
+          // Menggunakan kategori asli dari database.
+          // Tidak menggunakan kategori hardcode.
           setCategories(result.data);
         }
       } catch (error) {
@@ -184,7 +182,7 @@ export default function TambahSKUPage() {
   // ========================================
 
   async function handleSubmit(
-    event: React.FormEvent<HTMLFormElement>
+    event: FormEvent<HTMLFormElement>
   ) {
     event.preventDefault();
 
@@ -253,10 +251,10 @@ export default function TambahSKUPage() {
         body: JSON.stringify({
           name: nama,
 
-          // Gunakan ID kategori asli dari database.
+          // ID kategori asli dari database.
           category_id: selectedCategory.id,
 
-          // Tetap kirim nama untuk validasi backend.
+          // Nama kategori asli dari database.
           category: selectedCategory.name,
 
           stock: stok,
@@ -359,7 +357,7 @@ export default function TambahSKUPage() {
                 />
               </div>
 
-              {/* KATEGORI */}
+              {/* KATEGORI DARI DATABASE */}
               <div className="sku-form-group">
                 <label htmlFor="sku-kategori">
                   Kategori
@@ -565,7 +563,8 @@ export default function TambahSKUPage() {
                   </p>
                 )}
 
-              {!categoryError &&
+              {!isLoadingCategories &&
+                !categoryError &&
                 categories.map((item) => {
                   const Icon = getCategoryIcon(item.name);
 
@@ -573,9 +572,10 @@ export default function TambahSKUPage() {
                     <button
                       type="button"
                       key={item.id}
-                      onClick={() =>
-                        setCategoryId(String(item.id))
-                      }
+                      onClick={() => {
+                        setCategoryId(String(item.id));
+                        setMessage("");
+                      }}
                       disabled={isPending}
                       className={`sku-category-item ${
                         categoryId === String(item.id)
