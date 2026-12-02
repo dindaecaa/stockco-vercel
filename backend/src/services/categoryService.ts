@@ -41,12 +41,11 @@ export const categoryService = {
     return categoryRepository.findAll(ownerId);
   },
 
+  // CREATE CATEGORY
+  // Semua anggota yang sudah terautentikasi boleh menambahkan kategori.
   async create(
-    userId: number | undefined,
     input: CreateCategoryDto
   ): Promise<CategoryDto> {
-    ensureOwner(userId);
-
     const name = input.name.trim();
     const description = normalizeDescription(input.description);
 
@@ -74,6 +73,8 @@ export const categoryService = {
     };
   },
 
+  // UPDATE CATEGORY
+  // Hanya Owner yang boleh mengedit kategori.
   async update(
     userId: number | undefined,
     id: number,
@@ -112,6 +113,8 @@ export const categoryService = {
     );
   },
 
+  // DELETE CATEGORY
+  // Hanya Owner yang boleh menghapus kategori.
   async delete(
     userId: number | undefined,
     id: number

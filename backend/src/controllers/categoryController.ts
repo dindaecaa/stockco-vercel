@@ -45,6 +45,7 @@ function handleError(
 }
 
 // GET ALL CATEGORIES
+// Semua anggota yang memiliki akses inventaris dapat melihat kategori.
 export const getAllCategories = async (
   req: Request,
   res: Response
@@ -76,6 +77,7 @@ export const getAllCategories = async (
 };
 
 // CREATE CATEGORY
+// Semua pengguna yang sudah login boleh menambahkan kategori.
 export const createCategory = async (
   req: Request,
   res: Response
@@ -83,10 +85,7 @@ export const createCategory = async (
   try {
     const input = createCategorySchema.parse(req.body);
 
-    const category = await categoryService.create(
-      req.userId,
-      input
-    );
+    const category = await categoryService.create(input);
 
     res.status(201).json({
       success: true,
@@ -103,6 +102,7 @@ export const createCategory = async (
 };
 
 // UPDATE CATEGORY
+// Hanya Owner yang boleh mengedit kategori.
 export const updateCategory = async (
   req: Request,
   res: Response
@@ -127,6 +127,7 @@ export const updateCategory = async (
 };
 
 // DELETE CATEGORY
+// Hanya Owner yang boleh menghapus kategori.
 export const deleteCategory = async (
   req: Request,
   res: Response
